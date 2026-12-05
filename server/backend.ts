@@ -1,12 +1,17 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
-import type { BbPluginApi, PluginRpcHandlers } from "@get-bb/plugin-sdk";
+import type { BbPluginApi, PluginAgentConfigurationContext, PluginRpcHandlers } from "@get-bb/plugin-sdk";
 import { rpcContract, globalStateSchema, projectStateSchema, updateStatusSchema, STATE_CHANGED } from "../shared/rpc.ts";
 import { loadCatalog, loadRuntimeNote, findPluginRoot, registeredSkillNames, detectPrerequisites } from "./files.ts";
 import { resolveSkills, applySkillChanges, defaultGlobal, defaultProject, type GlobalState, type ProjectState, type Scope } from "./resolve.ts";
 import { fetchUpdates, initialUpdate, errorMessage, type Fetch, type UpdateStatus } from "./updates.ts";
 import { registerCli } from "./cli.ts";
+
+/** genui's convention: a top-level thread the user started, or a side chat. */
+export function isHumanFacing(ctx: Pick<PluginAgentConfigurationContext, "thread" | "origin">): boolean {
+  return ctx.thread.parentThreadId === null && (ctx.origin.pluginId === null || ctx.origin.pluginId === "side-chat");
+}
 
 export interface BackendOptions {
   root?: string;
@@ -51,6 +56,19 @@ export async function startBackend(bb: BbPluginApi, options: BackendOptions = {}
   let startHereDismissed = false;
   let update = initialUpdate(catalog, version);
   const lifecycle = new AbortController();
+  const settings = bb.settings.define({
+    humanFacingThreadsOnly: {
+      type: "boolean",
+      label: "Human-facing threads only",
+      description: "Give pstack skills and the bb runtime note only to top-level threads and side chats. Turn off to also give them to spawned child threads and automation or plugin-started threads.",
+      default: true,
+    },
+  });
+  // configure must stay synchronous, so keep the setting in memory.
+  let humanFacingThreadsOnly = true;
+  try { humanFacingThreadsOnly = (await settings.get()).humanFacingThreadsOnly; }
+  catch (error) { bb.log.error(`Reading pstack settings: ${errorMessage(error)}`); }
+  settings.onChange(next => { humanFacingThreadsOnly = next.humanFacingThreadsOnly; });
 
   async function readStored<T>(key: string, schema: z.ZodType<T>, fallback: T): Promise<T> {
     try {
@@ -104,13 +122,14 @@ export async function startBackend(bb: BbPluginApi, options: BackendOptions = {}
       return [...(lastGood.get(projectId) ?? [])].filter(name => allowedNames.has(name));
     }
   }
+  // Instructions ride configure, not contributeInstructions: only configure
+  // sees parentThreadId and origin, so skills and the note share one gate.
   bb.agents.configure(ctx => {
-    try { return { tools: [], skills: activeNames(ctx.project.id) }; }
-    catch (error) { bb.log.error(`Configuring pstack skills: ${errorMessage(error)}`); return { tools: [], skills: [] }; }
-  });
-  bb.agents.contributeInstructions(({ projectId }) => {
-    try { return runtimeNote && activeNames(projectId).length ? runtimeNote : null; }
-    catch (error) { bb.log.error(`Contributing pstack instructions: ${errorMessage(error)}`); return null; }
+    try {
+      if (humanFacingThreadsOnly && !isHumanFacing(ctx)) return { tools: [], skills: [] };
+      const skills = activeNames(ctx.project.id);
+      return runtimeNote && skills.length ? { tools: [], skills, instructions: runtimeNote } : { tools: [], skills };
+    } catch (error) { bb.log.error(`Configuring pstack skills: ${errorMessage(error)}`); return { tools: [], skills: [] }; }
   });
 
   // Serial read/modify/write, shared by RPC and CLI. A failed persistence leaves

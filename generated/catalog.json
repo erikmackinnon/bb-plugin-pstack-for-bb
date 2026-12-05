@@ -374,6 +374,25 @@
       "userInvocableOnly": true
     },
     {
+      "bbName": "no-prose",
+      "compatRules": [
+        "bb-path-no-prose-scope"
+      ],
+      "description": "Audit unstructured agent-facing prose, replace enforceable rules with code, types, lints, and tests, and prune remaining text by blinded ablation. Use for /no-prose.",
+      "displayName": "no-prose",
+      "group": "other",
+      "hasScripts": false,
+      "id": "no-prose",
+      "prerequisites": [],
+      "requiredBy": [],
+      "requires": [
+        "poteto-mode",
+        "principle-encode-lessons-in-structure"
+      ],
+      "upstreamHash": "c5da30600d94144556aff47c45b17a2c580f7631218c4205407286f4cd733322",
+      "userInvocableOnly": true
+    },
+    {
       "bbName": "poteto-help",
       "compatRules": [
         "bb-path-help-models"
@@ -386,7 +405,7 @@
       "prerequisites": [],
       "requiredBy": [],
       "requires": [],
-      "upstreamHash": "2622e4b90c54ead879a648738c47f83a9f881fa47ee91ecd02b53b6cc8c123bd",
+      "upstreamHash": "40de84231687b668b24e5828c98955cb70bf3f1746229fc382599544c17e91ec",
       "userInvocableOnly": true
     },
     {
@@ -418,6 +437,7 @@
         "automate-me",
         "figure-it-out",
         "no-comments",
+        "no-prose",
         "recall",
         "show-me-your-work",
         "swarm"
@@ -450,7 +470,7 @@
         "unslop",
         "why"
       ],
-      "upstreamHash": "6f8341c29b547965cc4e1ac76c63e76ec2df06a8a0ea48c01577bf7116fe4b56",
+      "upstreamHash": "aae6ffe5e7568b113d8ca22812d90c2edbcf9fefd4316b2df23e368770958aa2",
       "userInvocableOnly": true
     },
     {
@@ -507,6 +527,7 @@
       "id": "principle-encode-lessons-in-structure",
       "prerequisites": [],
       "requiredBy": [
+        "no-prose",
         "poteto-mode"
       ],
       "requires": [],
@@ -939,7 +960,7 @@
     {
       "bbName": "statechart",
       "compatRules": [],
-      "description": "Check a TLA+ model of a system that moves between states, such as a product flow, a protocol, or a service, and draw it as a Mermaid statechart. The report gives the shortest path to each state that breaks a rule. Use for /statechart, or to show a bug as a path through states.",
+      "description": "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart.",
       "displayName": "statechart",
       "group": "verification",
       "hasScripts": true,
@@ -952,7 +973,7 @@
         "create-formal-verification-skill"
       ],
       "requires": [],
-      "upstreamHash": "8729f083ee9a20cdd448b9a7de57b714a0324919de55f4d1ff7599c51ebd7da7",
+      "upstreamHash": "67a755dd09872aacf89a2aa2c691dce06de99de871e0036a8312e9b142a5c297",
       "userInvocableOnly": true
     },
     {
@@ -1092,11 +1113,11 @@
   ],
   "upstream": {
     "author": "Lauren Tan",
-    "commit": "9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc",
-    "committedAt": "2026-11-23T18:41:29-06:00",
+    "commit": "aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb",
+    "committedAt": "2026-12-03T20:00:21-06:00",
     "license": "MIT",
     "path": "pstack",
     "repo": "cursor/plugins",
-    "version": "0.15.48"
+    "version": "0.15.51"
   }
 }
